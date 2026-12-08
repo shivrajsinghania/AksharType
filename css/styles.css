@@ -3380,3 +3380,47 @@ body.is-typing-active .buddy-chat-drawer {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Saved Custom Passages & Modal Save Toggle */
+.custom-save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.custom-save-row input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.passage-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.passage-delete-btn {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.passage-delete-btn:hover {
+  color: var(--error);
+}
+
+.passage-empty-state {
+  grid-column: 1 / -1;
+  padding: 36px 20px;
+  text-align: center;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}

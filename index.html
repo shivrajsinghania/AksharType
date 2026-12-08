@@ -20,23 +20,24 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AksharType" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="./css/styles.css" />
   </head>
   <body>
     <div class="app-shell">
       <!-- Top Navigation Bar (Strict 3-Zone Contract; hides automatically while typing) -->
       <header class="top-bar" id="top-bar">
         <a href="#practice" class="brand-wordmark" id="brand-home" aria-label="AksharType Home">
-          <img src="/logo-64.png" alt="" class="brand-logo" width="26" height="26" />
+          <img src="./logo-64.png" alt="" class="brand-logo" width="26" height="26" />
           <span>AksharType</span>
         </a>
 
@@ -71,6 +72,7 @@
                 <button type="button" class="seg-btn is-active" data-layout="english">English</button>
                 <button type="button" class="seg-btn seg-btn-hindi" data-layout="mangal">मंगल (Mangal)</button>
                 <button type="button" class="seg-btn seg-btn-hindi" data-layout="kruti-dev">कृति देव (Kruti Dev)</button>
+                <button type="button" class="seg-btn" data-layout="symbols">123 &amp; Symbols</button>
               </div>
               <div
                 class="segmented-control"
@@ -338,6 +340,8 @@
                 <button type="button" class="seg-btn is-active" data-lang-filter="all">All</button>
                 <button type="button" class="seg-btn" data-lang-filter="english">English</button>
                 <button type="button" class="seg-btn seg-btn-hindi" data-lang-filter="hindi">हिन्दी (मंगल / कृति देव)</button>
+                <button type="button" class="seg-btn" data-lang-filter="symbols">123 &amp; Symbols</button>
+                <button type="button" class="seg-btn" data-lang-filter="custom">Saved Custom</button>
               </div>
               <button type="button" class="btn-secondary" id="passages-custom-btn">Custom Text</button>
             </div>
@@ -370,6 +374,7 @@
                 <button type="button" class="seg-btn" data-perf-layout="english">English</button>
                 <button type="button" class="seg-btn seg-btn-hindi" data-perf-layout="mangal">मंगल</button>
                 <button type="button" class="seg-btn seg-btn-hindi" data-perf-layout="kruti-dev">कृति देव</button>
+                <button type="button" class="seg-btn" data-perf-layout="symbols">123 &amp; Sym</button>
               </div>
               <button type="button" class="btn-secondary" id="profile-account-btn">Create Account</button>
             </div>
@@ -487,6 +492,7 @@
                   <button type="button" class="seg-btn is-active" data-heat-layout="english">English</button>
                   <button type="button" class="seg-btn seg-btn-hindi" data-heat-layout="mangal">मंगल</button>
                   <button type="button" class="seg-btn seg-btn-hindi" data-heat-layout="kruti-dev">कृति देव</button>
+                  <button type="button" class="seg-btn" data-heat-layout="symbols">123 &amp; Sym</button>
                 </div>
                 <button type="button" class="btn-primary" id="practice-weak-keys-btn">
                   Practice Weak Keys
@@ -705,6 +711,11 @@
             ></textarea>
             <p class="field-error is-hidden" id="custom-text-error">Please enter at least 15 characters to start practicing.</p>
           </div>
+
+          <label class="custom-save-row" for="custom-text-save-checkbox">
+            <input type="checkbox" id="custom-text-save-checkbox" checked />
+            <span>Save to Passages library for future practice</span>
+          </label>
         </div>
 
         <div class="modal-footer">
@@ -835,6 +846,17 @@
       </form>
     </aside>
 
-    <script type="module" src="/js/app.js"></script>
+    <script defer src="./js/keymaps.js"></script>
+    <script defer src="./js/passages.js"></script>
+    <script defer src="./js/sound.js"></script>
+    <script defer src="./js/auth.js"></script>
+    <script defer src="./js/storage.js"></script>
+    <script defer src="./js/analytics.js"></script>
+    <script defer src="./js/chart.js"></script>
+    <script defer src="./js/keyboard-ui.js"></script>
+    <script defer src="./js/pwa.js"></script>
+    <script defer src="./js/buddy-context.js"></script>
+    <script defer src="./js/buddy-ui.js"></script>
+    <script defer src="./js/app.js"></script>
   </body>
 </html>

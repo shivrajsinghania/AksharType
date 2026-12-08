@@ -4,9 +4,10 @@
  * Supports 'standard' (Capitals, Numbers, Symbols & Punctuation) and 'easy' (lowercase / clean letters only).
  */
 
-export const WORDS_PER_PAGE = 250;
+((AT) => {
+const WORDS_PER_PAGE = 250;
 
-export const PASSAGES = [
+const PASSAGES = [
   // ===================== ENGLISH PASSAGES (Capitals, Numbers & Symbols) =====================
   {
     id: 'en-precision-software',
@@ -82,12 +83,38 @@ export const PASSAGES = [
     text:
       'सरकारी तथा न्यायिक प्रक्रियाओं में लिखित अभिलेखों का स्थान अत्यंत महत्वपूर्ण होता है। किसी भी आदेश, प्रतिवेदन या सूचना पत्र में एक छोटी सी वर्तनी की त्रुटि पूरे वाक्य का अर्थ बदल सकती है। इसलिए कार्यालयीन टंकण में केवल अधिक गति ही पर्याप्त नहीं मानी जाती बल्कि व्याकरण, विराम चिह्न और मात्राओं की पूर्ण शुद्धता को सर्वोच्च प्राथमिकता दी जाती है। मंगल और कृति देव जैसी प्रमुख हिंदी कुंजीपटल प्रणालियों का नियमित अभ्यास टंकक को हर परिस्थिति के लिए तैयार करता है। अभ्यास के दौरान दृष्टि हमेशा पाठ पर स्थिर रहनी चाहिए और उंगलियों को कुंजीपटल की मूल पंक्ति पर संतुलित रखना चाहिए। धीरे धीरे मस्तिष्क और उंगलियों के बीच इतना सटीक तालमेल बन जाता है कि कठिन संयुक्त अक्षर भी सहजता से लिखे जाते हैं। निष्ठा, धैर्य और निरंतर मूल्यांकन के माध्यम से कोई भी अभ्यासी उच्च स्तर की दक्षता प्राप्त कर सकता है।',
   },
+
+  // ===================== NUMBERS, SYMBOLS & PUNCTUATION (MIXED) =====================
+  {
+    id: 'sym-mixed-drill-1',
+    language: 'symbols',
+    category: 'Numbers & Symbols',
+    title: 'Mixed Digits, Brackets & Operators',
+    text:
+      '1049 + 283 - 57 = 1275; (48 * 19) / 12 = 76.0! [2026-12-08] {id: #9041, rate: 14.75%, fee: $38.90} <a/b> >= 0.50 & <= 99.99%. 1024 | 512 ^ 256 ~ !0 @user_77 #tag-3 $4,500.00 85% ^2 & 3*4 (a+b)=[c-d] {x:1, y:2} <div/> 1/2 + 3/4 = 1.25; "ok?" \'yes!\' \\path\\to\\file_09.txt :: 08:45:30 PM.',
+  },
+  {
+    id: 'sym-mixed-drill-2',
+    language: 'symbols',
+    category: 'Punctuation & Data',
+    title: 'Invoices, Dates, Codes & Punctuation',
+    text:
+      '#INV-8842 (04/11/2026): $1,945.80 + 18% GST = $2,296.04! Ref: ACCT_502-B/99; Tel: +91-98765-43210; Email: billing+v2@akshartype.org. "Check [Row #14], {Col: 7} & (Subtotal >= $500.00)!" Is 75/3 == 25? Yes: 25*1 = 25, 25% of 400 = 100, 10^2 = 100! [Note: 0.05% - 1.25% variance; see Appendix A-1/B-2.]',
+  },
+  {
+    id: 'sym-mixed-drill-3',
+    language: 'symbols',
+    category: 'Code & Terminal Symbols',
+    title: 'Brackets, Slashes, Quotes & Math',
+    text:
+      'const arr = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; if (x !== 0 && y >= 10 || z <= -5) { return (x * y) / (z + 100); } `v3.14.0` -> ~/dev/app_2026?key=99&mode=1#top! "A:B; C,D. E? F!" \'100% + 50% - 25% = 125%\' <tag attr="val_1"> $PATH:/usr/local/bin; #hash_01 @mention ^caret ~tilde \\escape |pipe.',
+  },
 ];
 
 /**
  * Get passages matching language ('english' or 'hindi').
  */
-export function getPassagesByLanguage(language) {
+function getPassagesByLanguage(language) {
   return PASSAGES.filter((p) => p.language === language);
 }
 
@@ -103,7 +130,7 @@ function applyTextMode(rawText, language, textMode) {
     .replace(/[‘’]/g, "'")
     .replace(/£/g, '$');
 
-  if (textMode !== 'easy') {
+  if (textMode !== 'easy' || language === 'symbols') {
     return clean.replace(/\s+/g, ' ').trim();
   }
 
@@ -129,7 +156,7 @@ function applyTextMode(rawText, language, textMode) {
  * - Time mode: generous buffer sized for durationMinutes (min 260 words, ~95 wpm * minutes)
  * Seamlessly chains passages of the same language if needed and applies Standard vs Easy text mode.
  */
-export function buildSessionText(
+function buildSessionText(
   passage,
   testMode,
   durationMinutes,
@@ -166,3 +193,11 @@ export function buildSessionText(
 
   return out.join(' ');
 }
+
+Object.assign(AT, {
+  WORDS_PER_PAGE,
+  PASSAGES,
+  getPassagesByLanguage,
+  buildSessionText,
+});
+})(window.AksharType = window.AksharType || {});

@@ -4,18 +4,19 @@
  * 100% offline PWA, client-side salted local accounts, and mathematical Performance Dashboard.
  */
 
-import { LAYOUTS, tokenizeForLayout, describePhysicalKey } from './keymaps.js';
-import { PASSAGES, WORDS_PER_PAGE, getPassagesByLanguage, buildSessionText } from './passages.js';
-import { soundEngine } from './sound.js';
-import {
+((AT) => {
+const { LAYOUTS, tokenizeForLayout, describePhysicalKey } = AT;
+const { PASSAGES, WORDS_PER_PAGE, getPassagesByLanguage, buildSessionText } = AT;
+const { soundEngine } = AT;
+const {
   getActiveUser,
   createAccount,
   signIn,
   signOut,
   getUserInitials,
   hydratePersistentAuthAndStorage,
-} from './auth.js';
-import {
+} = AT;
+const {
   loadPrefs,
   savePrefs,
   loadHistory,
@@ -26,17 +27,20 @@ import {
   deleteSession,
   clearHistory,
   getPersonalBestForLayout,
-} from './storage.js';
-import {
+  loadCustomPassages,
+  saveCustomPassage,
+  deleteCustomPassage,
+} = AT;
+const {
   computeDashboardMetrics,
   computeWeakKeyReport,
   buildWeakKeysDrill,
   evaluateAchievements,
-} from './analytics.js';
-import { ResultsChart, TrendChart } from './chart.js';
-import { KeyboardGuide, renderWeakKeyHeatmap } from './keyboard-ui.js';
-import { initPWA } from './pwa.js';
-import { BuddyController } from './buddy-ui.js';
+} = AT;
+const { ResultsChart, TrendChart } = AT;
+const { KeyboardGuide, renderWeakKeyHeatmap } = AT;
+const { initPWA } = AT;
+const { BuddyController } = AT;
 
 // ============================================================================
 // DOM References
@@ -185,6 +189,7 @@ const dom = {
   customTextArea: document.getElementById('custom-text-area'),
   customTextStats: document.getElementById('custom-text-stats'),
   customTextError: document.getElementById('custom-text-error'),
+  customTextSaveCheckbox: document.getElementById('custom-text-save-checkbox'),
 
   // PWA UI
   iosInstallModal: document.getElementById('ios-install-modal'),
@@ -210,6 +215,7 @@ const state = {
   passageIndexByLang: {
     english: 0,
     hindi: 0,
+    symbols: 0,
   },
   currentPassage: null,
 
@@ -1278,24 +1284,56 @@ window.addEventListener('resize', () => {
 
 function renderPassagesLibrary() {
   const filter = state.passageFilterLang;
+  const savedCustom = loadCustomPassages();
+  const combined = [...savedCustom, ...PASSAGES];
   const list =
-    filter === 'all' ? PASSAGES : PASSAGES.filter((p) => p.language === filter);
+    filter === 'all'
+      ? combined
+      : filter === 'custom'
+        ? savedCustom
+        : combined.filter((p) => p.language === filter);
 
   dom.passagesGrid.innerHTML = '';
+
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'passage-empty-state';
+    empty.innerHTML =
+      filter === 'custom'
+        ? '<p>No saved custom paragraphs yet. Click <strong>Custom Text</strong> above to paste and save your own paragraph.</p>'
+        : '<p>No passages found for this filter.</p>';
+    dom.passagesGrid.appendChild(empty);
+    return;
+  }
 
   for (const passage of list) {
     const wordCount = passage.text.trim().split(/\s+/).length;
     const isHindi = passage.language === 'hindi';
+    const isSymbols = passage.language === 'symbols';
+    const isSavedCustom = Boolean(passage.isCustom && passage.createdAt);
+    const langLabel = isHindi
+      ? 'हिन्दी (मंगल / कृति देव)'
+      : isSymbols
+        ? '123 & Symbols'
+        : 'English';
 
-    const card = document.createElement('button');
-    card.type = 'button';
+    const card = document.createElement('div');
+    card.role = 'button';
+    card.tabIndex = 0;
     card.className = 'passage-card';
 
     card.innerHTML = `
       <div>
-        <div class="passage-card-title">${escapeHtml(passage.title)}</div>
+        <div class="passage-card-head">
+          <div class="passage-card-title">${escapeHtml(passage.title)}</div>
+          ${
+            isSavedCustom
+              ? `<button type="button" class="btn-ghost btn-sm passage-delete-btn" aria-label="Delete saved passage">Delete</button>`
+              : ''
+          }
+        </div>
         <div class="passage-card-meta">
-          <span>${isHindi ? 'हिन्दी (मंगल / कृति देव)' : 'English'}</span>
+          <span>${langLabel}</span>
           <span aria-hidden="true">&middot;</span>
           <span>${escapeHtml(passage.category)}</span>
           <span aria-hidden="true">&middot;</span>
@@ -1309,20 +1347,44 @@ function renderPassagesLibrary() {
       </div>
     `;
 
-    card.addEventListener('click', () => {
+    const deleteBtn = card.querySelector('.passage-delete-btn');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteCustomPassage(passage.id);
+        if (state.currentPassage && state.currentPassage.id === passage.id) {
+          state.currentPassage = null;
+        }
+        renderPassagesLibrary();
+      });
+    }
+
+    const loadSelectedPassage = () => {
       state.currentPassage = passage;
       const currentLayout = LAYOUTS[prefs.layout] || LAYOUTS.english;
       if (passage.language === 'hindi' && !currentLayout.isHindi) {
         prefs.layout = 'mangal';
         savePrefs(prefs);
         syncConfigUI();
-      } else if (passage.language === 'english' && currentLayout.isHindi) {
+      } else if (passage.language === 'symbols' && prefs.layout !== 'symbols') {
+        prefs.layout = 'symbols';
+        savePrefs(prefs);
+        syncConfigUI();
+      } else if (passage.language === 'english' && (currentLayout.isHindi || prefs.layout === 'symbols')) {
         prefs.layout = 'english';
         savePrefs(prefs);
         syncConfigUI();
       }
       switchView('practice');
       resetSession();
+    };
+
+    card.addEventListener('click', loadSelectedPassage);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        loadSelectedPassage();
+      }
     });
 
     dom.passagesGrid.appendChild(card);
@@ -1583,24 +1645,38 @@ function applyCustomText() {
   }
 
   const hasDevanagari = /[\u0900-\u097F]/.test(raw);
-  const detectedLang = hasDevanagari ? 'hindi' : 'english';
+  const hasLetters = /[a-zA-Z\u0900-\u097F]/.test(raw);
+  const detectedLang = hasDevanagari ? 'hindi' : hasLetters ? 'english' : 'symbols';
   const title = dom.customTextTitle.value.trim() || 'Custom Practice Text';
+  const shouldSave = dom.customTextSaveCheckbox ? dom.customTextSaveCheckbox.checked : true;
 
-  state.currentPassage = {
-    id: `custom-${Date.now()}`,
-    language: detectedLang,
-    category: 'Custom',
-    title,
-    text: raw,
-    isCustom: true,
-  };
+  if (shouldSave) {
+    state.currentPassage = saveCustomPassage({
+      title,
+      text: raw,
+      language: detectedLang,
+    });
+  } else {
+    state.currentPassage = {
+      id: `custom-${Date.now()}`,
+      language: detectedLang,
+      category: 'Custom',
+      title,
+      text: raw,
+      isCustom: true,
+    };
+  }
 
   const currentLayout = LAYOUTS[prefs.layout] || LAYOUTS.english;
   if (detectedLang === 'hindi' && !currentLayout.isHindi) {
     prefs.layout = 'mangal';
     savePrefs(prefs);
     syncConfigUI();
-  } else if (detectedLang === 'english' && currentLayout.isHindi) {
+  } else if (detectedLang === 'symbols' && prefs.layout !== 'symbols') {
+    prefs.layout = 'symbols';
+    savePrefs(prefs);
+    syncConfigUI();
+  } else if (detectedLang === 'english' && (currentLayout.isHindi || prefs.layout === 'symbols')) {
     prefs.layout = 'english';
     savePrefs(prefs);
     syncConfigUI();
@@ -1933,3 +2009,4 @@ function init() {
 }
 
 init();
+})(window.AksharType = window.AksharType || {});

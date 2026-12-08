@@ -3,7 +3,8 @@
  * Supports: English QWERTY, Hindi Mangal (InScript), Hindi Mangal (Remington Gail), Hindi Kruti Dev 010
  */
 
-export const LAYOUTS = {
+((AT) => {
+const LAYOUTS = {
   english: {
     id: 'english',
     name: 'English',
@@ -25,13 +26,20 @@ export const LAYOUTS = {
     language: 'hindi',
     isHindi: true,
   },
+  symbols: {
+    id: 'symbols',
+    name: 'Numbers & Symbols',
+    shortName: '123 & Symbols',
+    language: 'symbols',
+    isHindi: false,
+  },
 };
 
 /**
  * Physical ANSI keyboard rows for the On-Screen Keymap Guide.
  * Each entry: [unshiftedEventKey, shiftedEventKey, widthClass?]
  */
-export const PHYSICAL_ROWS = [
+const PHYSICAL_ROWS = [
   [
     ['`', '~'],
     ['1', '!'],
@@ -92,7 +100,7 @@ export const PHYSICAL_ROWS = [
 /**
  * DOE Standard Mangal InScript keymap (physical event.key -> Devanagari char/string)
  */
-export const INSCRIPT_MAP = {
+const INSCRIPT_MAP = {
   // Row 1
   '`': 'ॊ',
   '~': 'ऒ',
@@ -200,7 +208,7 @@ export const INSCRIPT_MAP = {
 /**
  * Mangal Remington Gail keymap (physical event.key -> display glyph on keycap)
  */
-export const REMINGTON_GAIL_MAP = {
+const REMINGTON_GAIL_MAP = {
   // Row 1
   '`': '़',
   '~': 'द्य',
@@ -308,7 +316,7 @@ export const REMINGTON_GAIL_MAP = {
 /**
  * Kruti Dev 010 keymap (Remington heritage with Kruti Dev 010 specifics: `=ृ, ==त्र, G=ह्)
  */
-export const KRUTI_DEV_MAP = {
+const KRUTI_DEV_MAP = {
   ...REMINGTON_GAIL_MAP,
   '`': 'ृ',
   '=': 'त्र',
@@ -328,7 +336,7 @@ for (const [key, ch] of Object.entries(INSCRIPT_MAP)) {
 /**
  * Return the keycap display label map for a given layout.
  */
-export function getKeycapMap(layoutId) {
+function getKeycapMap(layoutId) {
   if (layoutId === 'mangal' || layoutId === 'mangal-inscript') return INSCRIPT_MAP;
   if (layoutId === 'kruti-dev') return KRUTI_DEV_MAP;
   return null; // English uses raw key letters
@@ -656,7 +664,7 @@ function compileRemingtonCluster(cluster, isKruti) {
  *   state: 'pending' | 'correct' | 'error'
  * }
  */
-export function tokenizeForLayout(text, layoutId) {
+function tokenizeForLayout(text, layoutId) {
   const clean = text.replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
   const layout = LAYOUTS[layoutId] || LAYOUTS.english;
 
@@ -708,7 +716,7 @@ export function tokenizeForLayout(text, layoutId) {
 /**
  * Given a physical event.key (e.g. 'H', 'f', ' '), find its base physical key and whether Shift is required.
  */
-export function describePhysicalKey(eventKey, layoutId) {
+function describePhysicalKey(eventKey, layoutId) {
   if (eventKey === ' ') {
     return {
       baseKey: ' ',
@@ -749,3 +757,15 @@ export function describePhysicalKey(eventKey, layoutId) {
     glyph,
   };
 }
+
+Object.assign(AT, {
+  LAYOUTS,
+  PHYSICAL_ROWS,
+  INSCRIPT_MAP,
+  REMINGTON_GAIL_MAP,
+  KRUTI_DEV_MAP,
+  getKeycapMap,
+  tokenizeForLayout,
+  describePhysicalKey,
+});
+})(window.AksharType = window.AksharType || {});

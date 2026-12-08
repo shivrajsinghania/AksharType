@@ -5,6 +5,7 @@
  * so users stay signed in across reloads, restarts, and offline sessions until they explicitly sign out.
  */
 
+((AT) => {
 const ACCOUNTS_KEY = 'akshartype_accounts_v1';
 const ACTIVE_USER_KEY = 'akshartype_active_user_v1';
 const ACTIVE_SNAPSHOT_KEY = 'akshartype_active_snapshot_v1';
@@ -35,7 +36,7 @@ function openPersistDb() {
   });
 }
 
-export async function idbSet(key, value) {
+async function idbSet(key, value) {
   const db = await openPersistDb();
   if (!db) return;
   try {
@@ -50,7 +51,7 @@ export async function idbSet(key, value) {
   }
 }
 
-export async function idbGetAll() {
+async function idbGetAll() {
   const db = await openPersistDb();
   if (!db) return {};
   try {
@@ -75,7 +76,7 @@ export async function idbGetAll() {
   }
 }
 
-export async function idbDelete(key) {
+async function idbDelete(key) {
   const db = await openPersistDb();
   if (!db) return;
   try {
@@ -94,7 +95,7 @@ export async function idbDelete(key) {
  * Request durable persistent storage from the browser (prevents eviction of localStorage/IDB/PWA caches)
  * and restore any missing localStorage keys from the IndexedDB backup if needed.
  */
-export async function hydratePersistentAuthAndStorage() {
+async function hydratePersistentAuthAndStorage() {
   try {
     if (navigator.storage && typeof navigator.storage.persist === 'function') {
       const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
@@ -250,7 +251,7 @@ function persistActiveSession(user) {
   }
 }
 
-export function validateCredentials(username, password) {
+function validateCredentials(username, password) {
   const trimmed = String(username || '').trim();
   if (trimmed.length < 3 || trimmed.length > 24) {
     return 'Username must be between 3 and 24 characters.';
@@ -272,7 +273,7 @@ export function validateCredentials(username, password) {
  * Returns the currently signed-in local user.
  * Never logs out automatically unless the user explicitly calls signOut().
  */
-export function getActiveUser() {
+function getActiveUser() {
   try {
     const activeId = localStorage.getItem(ACTIVE_USER_KEY);
     if (activeId) {
@@ -303,7 +304,7 @@ export function getActiveUser() {
   }
 }
 
-export function listAccounts() {
+function listAccounts() {
   return readAccountsRaw().map((a) => ({
     id: a.id,
     username: a.username,
@@ -311,12 +312,12 @@ export function listAccounts() {
   }));
 }
 
-export function getActiveVaultKey() {
+function getActiveVaultKey() {
   const user = getActiveUser();
   return user ? `akshartype_vault_${user.id}` : 'akshartype_vault_guest';
 }
 
-export async function createAccount({ username, password }) {
+async function createAccount({ username, password }) {
   const err = validateCredentials(username, password);
   if (err) return { ok: false, error: err };
 
@@ -365,7 +366,7 @@ export async function createAccount({ username, password }) {
   return { ok: true, user: userObj };
 }
 
-export async function signIn({ username, password }) {
+async function signIn({ username, password }) {
   const trimmed = String(username || '').trim();
   const pass = String(password || '');
   if (!trimmed || !pass) {
@@ -396,7 +397,7 @@ export async function signIn({ username, password }) {
 /**
  * Explicit manual sign out only.
  */
-export function signOut() {
+function signOut() {
   try {
     localStorage.removeItem(ACTIVE_USER_KEY);
     localStorage.removeItem(ACTIVE_SNAPSHOT_KEY);
@@ -407,7 +408,7 @@ export function signOut() {
   }
 }
 
-export function getUserInitials(username) {
+function getUserInitials(username) {
   if (!username) return 'G';
   const clean = String(username).trim();
   if (clean.length <= 2) return clean.toUpperCase();
@@ -417,3 +418,19 @@ export function getUserInitials(username) {
   }
   return clean.slice(0, 2).toUpperCase();
 }
+
+Object.assign(AT, {
+  idbSet,
+  idbGetAll,
+  idbDelete,
+  hydratePersistentAuthAndStorage,
+  validateCredentials,
+  getActiveUser,
+  listAccounts,
+  getActiveVaultKey,
+  createAccount,
+  signIn,
+  signOut,
+  getUserInitials,
+});
+})(window.AksharType = window.AksharType || {});

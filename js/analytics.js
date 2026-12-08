@@ -3,8 +3,9 @@
  * Achievements Evaluator & Targeted Weak-Key Drill Generator.
  */
 
-import { LAYOUTS, describePhysicalKey, tokenizeForLayout } from './keymaps.js';
-import { PASSAGES } from './passages.js';
+((AT) => {
+const { LAYOUTS, describePhysicalKey, tokenizeForLayout } = AT;
+const { PASSAGES } = AT;
 
 function getLocalDayKey(timestamp) {
   const d = new Date(timestamp);
@@ -16,7 +17,7 @@ function getLocalDayKey(timestamp) {
 /**
  * Compute current consecutive-day practice streak across all user sessions.
  */
-export function computeDailyStreak(sessions) {
+function computeDailyStreak(sessions) {
   if (!sessions || sessions.length === 0) return 0;
   const uniqueDays = new Set(sessions.map((s) => getLocalDayKey(s.timestamp)));
 
@@ -43,7 +44,7 @@ export function computeDailyStreak(sessions) {
 /**
  * Compute mathematically weighted averages and comparisons across all matching tests.
  */
-export function computeDashboardMetrics(allSessions, layoutFilter = 'all') {
+function computeDashboardMetrics(allSessions, layoutFilter = 'all') {
   const filtered =
     layoutFilter === 'all'
       ? allSessions
@@ -145,7 +146,7 @@ export function computeDashboardMetrics(allSessions, layoutFilter = 'all') {
  * Analyze per-key hit/miss telemetry for a specific layout.
  * Returns heatmap stats by base physical key AND ranked weakest characters.
  */
-export function computeWeakKeyReport(allKeyStats, layoutId) {
+function computeWeakKeyReport(allKeyStats, layoutId) {
   const bucket = (allKeyStats && allKeyStats[layoutId]) || {};
   const byPhysicalKey = {};
   const charList = [];
@@ -206,7 +207,7 @@ export function computeWeakKeyReport(allKeyStats, layoutId) {
 /**
  * Generate a natural real-word practice drill targeting the user's weakest characters.
  */
-export function buildWeakKeysDrill(weakestChars, layoutId) {
+function buildWeakKeysDrill(weakestChars, layoutId) {
   const layout = LAYOUTS[layoutId] || LAYOUTS.english;
   const targetLang = layout.language;
 
@@ -300,7 +301,7 @@ export function buildWeakKeysDrill(weakestChars, layoutId) {
 /**
  * Evaluate all data-driven user achievements strictly from persisted history.
  */
-export function evaluateAchievements(allSessions) {
+function evaluateAchievements(allSessions) {
   const totalSessions = allSessions.length;
   const bestWpm = allSessions.reduce((m, s) => Math.max(m, Number(s.netWpm || 0)), 0);
   const hasPerfectRun = allSessions.some(
@@ -403,3 +404,12 @@ export function evaluateAchievements(allSessions) {
     },
   ];
 }
+
+Object.assign(AT, {
+  computeDailyStreak,
+  computeDashboardMetrics,
+  computeWeakKeyReport,
+  buildWeakKeysDrill,
+  evaluateAchievements,
+});
+})(window.AksharType = window.AksharType || {});

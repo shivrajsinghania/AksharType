@@ -5,6 +5,7 @@
  * distinct error feedback sound, and blocked-backspace lock thump.
  */
 
+((AT) => {
 class TypingSoundEngine {
   constructor() {
     this.ctx = null;
@@ -238,4 +239,6 @@ class TypingSoundEngine {
   }
 }
 
-export const soundEngine = new TypingSoundEngine();
+const soundEngine = new TypingSoundEngine();
+AT.soundEngine = soundEngine;
+})(window.AksharType = window.AksharType || {});

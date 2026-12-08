@@ -4,20 +4,21 @@
  * with exact per-key finger zones, instant English/Hindi language matching, and smart offline custom tests.
  */
 
-import { LAYOUTS } from './keymaps.js';
-import { getActiveUser } from './auth.js';
-import {
+((AT) => {
+const { LAYOUTS } = AT;
+const { getActiveUser } = AT;
+const {
   loadPrefs,
   loadHistory,
   loadKeyStats,
   loadBuddyState,
   getPersonalBestForLayout,
-} from './storage.js';
-import {
+} = AT;
+const {
   computeDashboardMetrics,
   computeWeakKeyReport,
   evaluateAchievements,
-} from './analytics.js';
+} = AT;
 
 const FINGER_ZONES = {
   leftPinky: new Set(['`', '1', 'q', 'a', 'z']),
@@ -103,7 +104,7 @@ function humanizeZoneEnglish(zone) {
 /**
  * Detect whether a single user message is English (not Devanagari and not Hinglish).
  */
-export function isPureEnglishMessage(text) {
+function isPureEnglishMessage(text) {
   const str = String(text || '').trim();
   if (!str) return false;
   if (/[\u0900-\u097F]/.test(str)) return false;
@@ -131,7 +132,7 @@ export function isPureEnglishMessage(text) {
  * - Immediately responds in English whenever the user writes in English.
  * - Immediately responds in Hindi whenever the user writes in Hindi or Hinglish.
  */
-export function detectTurnLanguage(latestMessage, fallbackLang = 'hindi') {
+function detectTurnLanguage(latestMessage, fallbackLang = 'hindi') {
   const clean = String(latestMessage || '').trim();
   if (!clean) return fallbackLang === 'english' ? 'english' : 'hindi';
   if (/[\u0900-\u097F]/.test(clean)) return 'hindi';
@@ -141,7 +142,7 @@ export function detectTurnLanguage(latestMessage, fallbackLang = 'hindi') {
 /**
  * Derive a clean, friendly display name from user profile or saved buddy preference.
  */
-export function resolveUserFriendlyName() {
+function resolveUserFriendlyName() {
   const buddy = loadBuddyState();
   if (buddy.preferredName) return buddy.preferredName;
   const user = getActiveUser();
@@ -157,7 +158,7 @@ export function resolveUserFriendlyName() {
 /**
  * Time-of-day natural, respectful Hindi greeting.
  */
-export function getTimeGreeting(userName) {
+function getTimeGreeting(userName) {
   const hr = new Date().getHours();
   const isGuestName = userName === 'दोस्त';
   if (hr >= 5 && hr < 12) return isGuestName ? 'गुड मॉर्निंग!' : `गुड मॉर्निंग, ${userName}!`;
@@ -169,7 +170,7 @@ export function getTimeGreeting(userName) {
 /**
  * Build an enthusiastic, curious, respectful startup popup greeting based on live user data.
  */
-export function buildStartupGreeting(ctx) {
+function buildStartupGreeting(ctx) {
   const { userName, overall, scoped, patterns, buddy } = ctx;
   const greeting = getTimeGreeting(userName);
 
@@ -248,7 +249,7 @@ export function buildStartupGreeting(ctx) {
 /**
  * Analyze root-cause mechanical patterns across sessions and weak keys.
  */
-export function analyzePatterns(allHistory, allKeyStats, focusLayout) {
+function analyzePatterns(allHistory, allKeyStats, focusLayout) {
   const layoutId =
     focusLayout && focusLayout !== 'all' ? focusLayout : loadPrefs().layout || 'english';
   const scopedHistory =
@@ -319,7 +320,7 @@ export function analyzePatterns(allHistory, allKeyStats, focusLayout) {
  * Build a super-compact, high-accuracy telemetry snapshot (~170-240 tokens) + cache fingerprint.
  * Every weak key explicitly includes its exact touch-typing finger zone so the model never guesses.
  */
-export function buildBuddyContext(layoutFilter = 'all', preferredLanguage = 'hindi') {
+function buildBuddyContext(layoutFilter = 'all', preferredLanguage = 'hindi') {
   const user = getActiveUser();
   const prefs = loadPrefs();
   const allHistory = loadHistory();
@@ -420,7 +421,7 @@ export function buildBuddyContext(layoutFilter = 'all', preferredLanguage = 'hin
 /**
  * Natural everyday Hindi (or clean English) local fallback brief for Performance Hub.
  */
-export function buildLocalFallbackBrief(ctx) {
+function buildLocalFallbackBrief(ctx) {
   const { userName, language, overall, scoped, patterns, achievements } = ctx;
   const layoutName = (LAYOUTS[patterns.layoutId] || LAYOUTS.english).shortName;
   const unlocked = achievements.filter((a) => a.unlocked).length;
@@ -563,7 +564,7 @@ export function buildLocalFallbackBrief(ctx) {
 /**
  * Build a realistic custom practice test locally (used offline or if Groq is unavailable).
  */
-export function buildLocalCustomTest(message, ctx) {
+function buildLocalCustomTest(message, ctx) {
   const lower = String(message || '').toLowerCase();
   const wantsHindi =
     /[\u0900-\u097F]/.test(message) &&
@@ -634,7 +635,7 @@ export function buildLocalCustomTest(message, ctx) {
  * Local fallback chat responder when offline or before GROQ_API_KEY is configured.
  * Formats replies cleanly in Markdown and matches the user's language immediately.
  */
-export function buildLocalFallbackReply(message, ctx, reasonCode) {
+function buildLocalFallbackReply(message, ctx, reasonCode) {
   const { userName, language, overall, scoped, patterns } = ctx;
   const lower = String(message || '').toLowerCase();
   const topWeak = patterns.weakest.slice(0, 3);
@@ -782,3 +783,17 @@ export function buildLocalFallbackReply(message, ctx, reasonCode) {
     customTest: null,
   };
 }
+
+Object.assign(AT, {
+  isPureEnglishMessage,
+  detectTurnLanguage,
+  resolveUserFriendlyName,
+  getTimeGreeting,
+  buildStartupGreeting,
+  analyzePatterns,
+  buildBuddyContext,
+  buildLocalFallbackBrief,
+  buildLocalCustomTest,
+  buildLocalFallbackReply,
+});
+})(window.AksharType = window.AksharType || {});

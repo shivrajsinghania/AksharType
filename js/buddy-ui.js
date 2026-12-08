@@ -5,21 +5,22 @@
  * 3. ChatGPT/Claude-grade Markdown Chat Drawer (ephemeral session history, auto long-term memory, custom test builder)
  */
 
-import {
+((AT) => {
+const {
   loadBuddyState,
   saveBuddyState,
   appendBuddyMemory,
   clearBuddyMemories,
-} from './storage.js';
-import {
+} = AT;
+const {
   buildBuddyContext,
   buildLocalFallbackBrief,
   buildLocalFallbackReply,
   buildStartupGreeting,
   detectTurnLanguage,
   resolveUserFriendlyName,
-} from './buddy-context.js';
-import { LAYOUTS } from './keymaps.js';
+} = AT;
+const { LAYOUTS } = AT;
 
 const WIDGET_POS_KEY = 'akshartype_buddy_widget_pos_v1';
 
@@ -351,7 +352,7 @@ function renderSafeMarkdown(container, markdown) {
   }
 }
 
-export class BuddyController {
+class BuddyController {
   constructor(callbacks) {
     this.callbacks = callbacks || {};
     this.isChatOpen = false;
@@ -505,22 +506,7 @@ export class BuddyController {
   }
 
   async checkServerStatus() {
-    if (!navigator.onLine) {
-      this.serverStatus = { configured: false, model: 'offline' };
-      return;
-    }
-    try {
-      const resp = await fetch('/api/buddy/status');
-      if (resp.ok) {
-        const data = await resp.json();
-        this.serverStatus = {
-          configured: Boolean(data.configured),
-          model: data.model || 'openai/gpt-oss-20b',
-        };
-      }
-    } catch {
-      this.serverStatus = { configured: false, model: 'offline' };
-    }
+    this.serverStatus = { configured: false, model: 'offline' };
   }
 
   setMood(mood) {
@@ -845,45 +831,13 @@ export class BuddyController {
 
     if (this.isBriefLoading) return;
     this.isBriefLoading = true;
-    this.setMood('thinking');
-    this.renderPerformanceLoading(ctx.userName, ctx.language);
-
     try {
-      const resp = await fetch('/api/buddy/coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userName: ctx.userName,
-          focusLayout: ctx.effectiveLayout,
-          language: ctx.language,
-          digest: ctx.digest,
-        }),
-      });
-
-      const data = await resp.json().catch(() => null);
-      if (resp.ok && data?.ok && data.brief) {
-        const briefToStore = {
-          ...data.brief,
-          _source: 'groq',
-          _model: data.model || 'openai/gpt-oss-20b',
-        };
-        saveBuddyState({
-          cachedBrief: briefToStore,
-          cachedFingerprint: ctx.fingerprint,
-        });
-        if (data.brief.memoryNote) {
-          appendBuddyMemory(data.brief.memoryNote);
-          this.renderMemoryPanel();
-        }
-        this.renderPerformanceBrief(briefToStore, ctx, 'groq');
-      } else {
-        const localBrief = buildLocalFallbackBrief(ctx);
-        const sourceTag = data?.code === 'NO_API_KEY' ? 'unconfigured' : 'local';
-        this.renderPerformanceBrief(localBrief, ctx, sourceTag);
-      }
-    } catch {
       const localBrief = buildLocalFallbackBrief(ctx);
-      this.renderPerformanceBrief(localBrief, ctx, 'offline');
+      saveBuddyState({
+        cachedBrief: { ...localBrief, _source: 'local' },
+        cachedFingerprint: ctx.fingerprint,
+      });
+      this.renderPerformanceBrief(localBrief, ctx, 'local');
     } finally {
       this.isBriefLoading = false;
     }
@@ -1373,53 +1327,11 @@ export class BuddyController {
       content: m.content,
     }));
 
-    let assistantReply = '';
-    let replyMood = 'happy';
-    let customTest = null;
-    let savedMemories = [];
-
-    if (!navigator.onLine) {
-      const fb = buildLocalFallbackReply(text, ctx, 'OFFLINE');
-      assistantReply = fb.reply;
-      replyMood = fb.mood;
-      customTest = fb.customTest || null;
-    } else {
-      try {
-        const resp = await fetch('/api/buddy/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            userName: ctx.userName,
-            language: this.sessionLang,
-            digest: ctx.digest,
-            history: priorTurns,
-          }),
-        });
-        const data = await resp.json().catch(() => null);
-
-        if (resp.ok && data?.ok && data.reply) {
-          assistantReply = data.reply;
-          replyMood = data.mood || 'happy';
-          customTest = data.customTest || null;
-          savedMemories = this.applyLongTermMemoryUpdates({
-            detectedName: data.detectedName,
-            detectedGoal: data.detectedGoal,
-            memoryUpdates: data.memoryUpdates,
-          });
-        } else {
-          const fb = buildLocalFallbackReply(text, ctx, data?.code || 'UPSTREAM_ERROR');
-          assistantReply = fb.reply;
-          replyMood = fb.mood;
-          customTest = fb.customTest || null;
-        }
-      } catch {
-        const fb = buildLocalFallbackReply(text, ctx, 'OFFLINE');
-        assistantReply = fb.reply;
-        replyMood = fb.mood;
-        customTest = fb.customTest || null;
-      }
-    }
+    const fb = buildLocalFallbackReply(text, ctx, 'LOCAL');
+    const assistantReply = fb.reply;
+    const replyMood = fb.mood;
+    const customTest = fb.customTest || null;
+    const savedMemories = [];
 
     typingEl.remove();
 
@@ -1618,3 +1530,6 @@ export class BuddyController {
     }, 1200);
   }
 }
+
+AT.BuddyController = BuddyController;
+})(window.AksharType = window.AksharType || {});

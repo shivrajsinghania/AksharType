@@ -2,19 +2,16 @@
  * AksharType — PWA Registration, In-App Install Prompt & Offline Connectivity Monitor
  */
 
-import { registerSW } from 'virtual:pwa-register';
-
-export function initPWA({ installBtn, iosModal, iosCloseBtn, offlineBanner }) {
-  // 1. Register Service Worker for 100% offline precaching + automatic updates
-  try {
-    registerSW({
-      immediate: true,
-      onOfflineReady() {
-        // App shell and assets are cached for 100% offline usage
-      },
+((AT) => {
+function initPWA({ installBtn, iosModal, iosCloseBtn, offlineBanner }) {
+  // 1. Register Service Worker for offline precaching when served over HTTP/HTTPS
+  if (
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+  ) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Gracefully skip if SW is blocked in a restricted context
     });
-  } catch {
-    // Gracefully skip if SW is blocked in a restricted sandbox
   }
 
   // 2. Detect standalone installed state & iOS Safari
@@ -93,3 +90,6 @@ export function initPWA({ installBtn, iosModal, iosCloseBtn, offlineBanner }) {
   window.addEventListener('offline', syncConnectivity);
   syncConnectivity();
 }
+
+AT.initPWA = initPWA;
+})(window.AksharType = window.AksharType || {});

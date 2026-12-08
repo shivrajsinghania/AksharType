@@ -4,7 +4,8 @@
  * 2. TrendChart: All-time chronological Net WPM & Accuracy % progression across sessions
  */
 
-export class ResultsChart {
+((AT) => {
+class ResultsChart {
   constructor(canvas, tooltipEl) {
     this.canvas = canvas;
     this.tooltipEl = tooltipEl;
@@ -231,7 +232,7 @@ export class ResultsChart {
 /**
  * All-Time WPM & Accuracy Trend Chart (Performance Dashboard)
  */
-export class TrendChart {
+class TrendChart {
   constructor(canvas, tooltipEl) {
     this.canvas = canvas;
     this.tooltipEl = tooltipEl;
@@ -459,3 +460,7 @@ export class TrendChart {
     if (this.tooltipEl) this.tooltipEl.classList.add('is-hidden');
   }
 }
+
+AT.ResultsChart = ResultsChart;
+AT.TrendChart = TrendChart;
+})(window.AksharType = window.AksharType || {});

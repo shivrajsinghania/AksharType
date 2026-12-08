@@ -2,9 +2,10 @@
  * AksharType — Interactive On-Screen Keyboard Layout Guide & Weak-Keys Heatmap Renderer
  */
 
-import { LAYOUTS, PHYSICAL_ROWS, getKeycapMap } from './keymaps.js';
+((AT) => {
+const { LAYOUTS, PHYSICAL_ROWS, getKeycapMap } = AT;
 
-export class KeyboardGuide {
+class KeyboardGuide {
   constructor(gridEl, titleEl) {
     this.gridEl = gridEl;
     this.titleEl = titleEl;
@@ -170,7 +171,7 @@ export class KeyboardGuide {
 /**
  * Render a Weak-Keys Keyboard Heatmap for the Performance Dashboard.
  */
-export function renderWeakKeyHeatmap(containerEl, layoutId, byPhysicalKey, statusLabelEl) {
+function renderWeakKeyHeatmap(containerEl, layoutId, byPhysicalKey, statusLabelEl) {
   if (!containerEl) return;
   const layout = LAYOUTS[layoutId] || LAYOUTS.english;
   const map = getKeycapMap(layoutId);
@@ -290,3 +291,9 @@ export function renderWeakKeyHeatmap(containerEl, layoutId, byPhysicalKey, statu
   bottomRow.appendChild(spaceEl);
   containerEl.appendChild(bottomRow);
 }
+
+Object.assign(AT, {
+  KeyboardGuide,
+  renderWeakKeyHeatmap,
+});
+})(window.AksharType = window.AksharType || {});

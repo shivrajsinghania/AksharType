@@ -3,14 +3,15 @@
  * Isolates preferences, session history, and per-key hit/miss telemetry per account (or guest).
  */
 
-import { getActiveVaultKey, idbSet } from './auth.js';
+((AT) => {
+const { getActiveVaultKey, idbSet } = AT;
 
 const LEGACY_PREFS_KEY = 'akshartype_prefs_v1';
 const LEGACY_HISTORY_KEY = 'akshartype_history_v1';
 const GUEST_VAULT_KEY = 'akshartype_vault_guest';
 const MAX_HISTORY_ITEMS = 250;
 
-export const DEFAULT_PREFS = {
+const DEFAULT_PREFS = {
   layout: 'english', // 'english' | 'mangal' | 'kruti-dev'
   textMode: 'standard', // 'standard' (Capitals, Numbers & Symbols) | 'easy' (small letters only)
   testMode: 'time', // 'time' | 'pages'
@@ -27,6 +28,7 @@ function normalizeLayoutId(id) {
     return 'mangal';
   }
   if (id === 'kruti-dev') return 'kruti-dev';
+  if (id === 'symbols') return 'symbols';
   return 'english';
 }
 
@@ -64,10 +66,12 @@ function emptyVault() {
   return {
     prefs: { ...DEFAULT_PREFS },
     sessions: [],
+    customPassages: [],
     keyStats: {
       english: {},
       mangal: {},
       'kruti-dev': {},
+      symbols: {},
     },
     buddy: emptyBuddyState(),
   };
@@ -123,11 +127,17 @@ function readVaultByKey(key) {
           layout: normalizeLayoutId(item.layout),
         }));
       }
+      if (Array.isArray(parsed.customPassages)) {
+        vault.customPassages = parsed.customPassages.filter(
+          (p) => p && typeof p.id === 'string' && typeof p.text === 'string' && p.text.trim().length >= 15
+        );
+      }
       if (parsed.keyStats && typeof parsed.keyStats === 'object') {
         vault.keyStats = {
           english: parsed.keyStats.english || {},
           mangal: parsed.keyStats.mangal || {},
           'kruti-dev': parsed.keyStats['kruti-dev'] || {},
+          symbols: parsed.keyStats.symbols || {},
         };
       }
       vault.buddy = normalizeBuddyState(parsed.buddy);
@@ -148,11 +158,11 @@ function writeVaultByKey(key, vault) {
   }
 }
 
-export function loadPrefs() {
+function loadPrefs() {
   return readVaultByKey(getActiveVaultKey()).prefs;
 }
 
-export function savePrefs(prefs) {
+function savePrefs(prefs) {
   const key = getActiveVaultKey();
   const vault = readVaultByKey(key);
   vault.prefs = { ...DEFAULT_PREFS, ...prefs };
@@ -160,19 +170,19 @@ export function savePrefs(prefs) {
   writeVaultByKey(key, vault);
 }
 
-export function loadHistory() {
+function loadHistory() {
   return readVaultByKey(getActiveVaultKey()).sessions;
 }
 
-export function loadKeyStats() {
+function loadKeyStats() {
   return readVaultByKey(getActiveVaultKey()).keyStats;
 }
 
-export function loadBuddyState() {
+function loadBuddyState() {
   return readVaultByKey(getActiveVaultKey()).buddy;
 }
 
-export function saveBuddyState(partial) {
+function saveBuddyState(partial) {
   const key = getActiveVaultKey();
   const vault = readVaultByKey(key);
   vault.buddy = normalizeBuddyState({ ...vault.buddy, ...partial });
@@ -180,7 +190,7 @@ export function saveBuddyState(partial) {
   return vault.buddy;
 }
 
-export function appendBuddyMemory(note) {
+function appendBuddyMemory(note) {
   const clean = typeof note === 'string' ? note.trim().slice(0, 110) : '';
   if (!clean) return { buddy: loadBuddyState(), added: false };
   const key = getActiveVaultKey();
@@ -195,18 +205,18 @@ export function appendBuddyMemory(note) {
   return { buddy: vault.buddy, added: true };
 }
 
-export function clearBuddyMemories() {
+function clearBuddyMemories() {
   return saveBuddyState({ memories: [], goal: '' });
 }
 
-export function hasGuestSessions() {
+function hasGuestSessions() {
   return readVaultByKey(GUEST_VAULT_KEY).sessions.length > 0;
 }
 
 /**
  * Copy guest sessions, keyStats, buddy long-term memory, and prefs into the newly created active user vault.
  */
-export function importGuestDataIntoActiveVault() {
+function importGuestDataIntoActiveVault() {
   const targetKey = getActiveVaultKey();
   if (targetKey === GUEST_VAULT_KEY) return;
 
@@ -246,7 +256,7 @@ export function importGuestDataIntoActiveVault() {
 /**
  * Persist a completed typing session AND merge per-key hit/miss stats into active user's vault.
  */
-export function recordSession(session, sessionKeyStats = null) {
+function recordSession(session, sessionKeyStats = null) {
   const key = getActiveVaultKey();
   const vault = readVaultByKey(key);
 
@@ -282,7 +292,7 @@ export function recordSession(session, sessionKeyStats = null) {
   return { entry, isNewPB, history: vault.sessions };
 }
 
-export function deleteSession(sessionId) {
+function deleteSession(sessionId) {
   const key = getActiveVaultKey();
   const vault = readVaultByKey(key);
   vault.sessions = vault.sessions.filter((item) => item.id !== sessionId);
@@ -291,7 +301,7 @@ export function deleteSession(sessionId) {
   return vault.sessions;
 }
 
-export function clearHistory() {
+function clearHistory() {
   const key = getActiveVaultKey();
   const vault = readVaultByKey(key);
   vault.sessions = [];
@@ -299,6 +309,7 @@ export function clearHistory() {
     english: {},
     mangal: {},
     'kruti-dev': {},
+    symbols: {},
   };
   vault.buddy.cachedFingerprint = '';
   vault.buddy.cachedBrief = null;
@@ -306,7 +317,7 @@ export function clearHistory() {
   return [];
 }
 
-export function getPersonalBestForLayout(history, layoutId) {
+function getPersonalBestForLayout(history, layoutId) {
   let best = null;
   for (const item of history) {
     if (item.layout !== layoutId) continue;
@@ -316,3 +327,56 @@ export function getPersonalBestForLayout(history, layoutId) {
   }
   return best;
 }
+
+function loadCustomPassages() {
+  return readVaultByKey(getActiveVaultKey()).customPassages;
+}
+
+function saveCustomPassage({ title, text, language }) {
+  const key = getActiveVaultKey();
+  const vault = readVaultByKey(key);
+  const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+  const cleanTitle = String(title || '').trim() || 'Custom Practice Text';
+  const entry = {
+    id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    language: language || 'english',
+    category: 'Saved Custom',
+    title: cleanTitle,
+    text: cleanText,
+    isCustom: true,
+    createdAt: Date.now(),
+  };
+  vault.customPassages = [entry, ...vault.customPassages].slice(0, 50);
+  writeVaultByKey(key, vault);
+  return entry;
+}
+
+function deleteCustomPassage(passageId) {
+  const key = getActiveVaultKey();
+  const vault = readVaultByKey(key);
+  vault.customPassages = vault.customPassages.filter((p) => p.id !== passageId);
+  writeVaultByKey(key, vault);
+  return vault.customPassages;
+}
+
+Object.assign(AT, {
+  DEFAULT_PREFS,
+  loadPrefs,
+  savePrefs,
+  loadHistory,
+  loadKeyStats,
+  loadBuddyState,
+  saveBuddyState,
+  appendBuddyMemory,
+  clearBuddyMemories,
+  hasGuestSessions,
+  importGuestDataIntoActiveVault,
+  recordSession,
+  deleteSession,
+  clearHistory,
+  getPersonalBestForLayout,
+  loadCustomPassages,
+  saveCustomPassage,
+  deleteCustomPassage,
+});
+})(window.AksharType = window.AksharType || {});
